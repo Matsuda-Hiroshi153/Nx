@@ -1,0 +1,13 @@
+{
+  "name": "module-federation",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/module-federation",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "outputs": ["{workspaceRoot}/dist/packages/module-federation/README.md"],
+      "command": "node ./scripts/copy-readme.js module-federation",
+      "inputs": ["copyReadme"]
+    }
+  }
+}

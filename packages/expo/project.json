@@ -1,0 +1,15 @@
+{
+  "name": "expo",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/expo/src",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "outputs": ["{workspaceRoot}/dist/packages/expo/README.md"],
+      "command": "node ./scripts/copy-readme.js expo",
+      "inputs": ["copyReadme"]
+    }
+  },
+  "implicitDependencies": ["cypress", "jest", "playwright", "web"],
+  "tags": []
+}

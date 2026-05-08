@@ -1,0 +1,13 @@
+{
+  "name": "web",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/web",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "outputs": ["{workspaceRoot}/dist/packages/web/README.md"],
+      "command": "node ./scripts/copy-readme.js web",
+      "inputs": ["copyReadme"]
+    }
+  }
+}

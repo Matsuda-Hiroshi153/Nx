@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "declaration": true,
+    "composite": false,
+    "outDir": "../../dist/packages/angular"
+  },
+  "include": ["index.ts", "mf/**/*"],
+  "angularCompilerOptions": {
+    "compilationMode": "partial"
+  }
+}

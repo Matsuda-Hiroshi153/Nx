@@ -1,0 +1,15 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`@nx/vite:init should add vite packages and react-related dependencies for vite 1`] = `
+{
+  "dependencies": {
+    "@nx/vite": "0.0.1",
+    "existing": "1.0.0",
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.0.0",
+    "existing": "1.0.0",
+  },
+  "name": "@proj/source",
+}
+`;

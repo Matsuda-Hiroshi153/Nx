@@ -1,0 +1,25 @@
+{
+  "name": "angular",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/angular",
+  "projectType": "library",
+  "targets": {
+    "build-ng": {
+      "dependsOn": ["build-base", "typecheck"],
+      "executor": "@nx/angular:package",
+      "options": {
+        "project": "packages/angular/ng-package.json",
+        "tsConfig": "packages/angular/tsconfig.lib.runtime.json"
+      },
+      "outputs": ["{workspaceRoot}/dist/packages/angular"]
+    },
+
+    "build": {
+      "dependsOn": ["^build", "build-ng", "typecheck", "build-base"],
+      "outputs": ["{workspaceRoot}/dist/packages/angular/README.md"],
+      "command": "node ./scripts/copy-readme.js angular",
+      "inputs": ["copyReadme"]
+    }
+  },
+  "implicitDependencies": ["vite", "storybook", "playwright", "jest"]
+}

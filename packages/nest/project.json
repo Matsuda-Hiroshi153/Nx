@@ -1,0 +1,14 @@
+{
+  "name": "nest",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/nest",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "outputs": ["{workspaceRoot}/dist/packages/nest/README.md"],
+      "command": "node ./scripts/copy-readme.js nest",
+      "inputs": ["copyReadme"]
+    }
+  },
+  "implicitDependencies": ["node", "eslint", "nx"]
+}

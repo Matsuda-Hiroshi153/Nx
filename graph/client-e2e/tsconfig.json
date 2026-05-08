@@ -1,0 +1,30 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "sourceMap": false,
+    "outDir": "../../dist/graph/client-e2e",
+    "allowJs": true,
+    "types": ["cypress", "node"],
+    "typeRoots": [
+      "../../node_modules/@types",
+      "../../node_modules/.pnpm/cypress@14.3.0/node_modules/cypress/types"
+    ],
+    "lib": ["DOM"]
+  },
+  "files": [],
+  "include": [
+    "cypress.config.ts",
+    "cypress-watch-mode.config.ts",
+    "cypress-release.config.ts",
+    "cypress-release-static.config.ts",
+    "src/**/*.ts",
+    "src/**/*.js",
+    "src/**/*.json"
+  ],
+  "references": [
+    {
+      "path": "../client"
+    }
+  ],
+  "exclude": []
+}

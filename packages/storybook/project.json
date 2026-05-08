@@ -1,0 +1,20 @@
+{
+  "name": "storybook",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/storybook",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "outputs": ["{workspaceRoot}/dist/packages/storybook/README.md"],
+      "command": "node ./scripts/copy-readme.js storybook",
+      "inputs": ["copyReadme"]
+    },
+    "nx-release-publish": {
+      "executor": "@nx/js:release-publish",
+      "options": {
+        "packageRoot": "dist/packages/storybook"
+      },
+      "dependsOn": ["^nx-release-publish"]
+    }
+  }
+}

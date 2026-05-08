@@ -1,0 +1,14 @@
+{
+  "generators": {
+    "remove-migrations": {
+      "factory": "./src/generators/remove-migrations/generator",
+      "schema": "./src/generators/remove-migrations/schema.json",
+      "description": "remove-migrations generator"
+    },
+    "bump-maven-version": {
+      "factory": "./src/generators/bump-maven-version/generator",
+      "schema": "./src/generators/bump-maven-version/schema.json",
+      "description": "Bump Maven plugin version and create migration"
+    }
+  }
+}

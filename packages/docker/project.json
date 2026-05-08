@@ -1,0 +1,13 @@
+{
+  "name": "docker",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/docker",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "command": "node ./scripts/copy-readme.js docker",
+      "inputs": ["copyReadme"],
+      "outputs": ["{workspaceRoot}/dist/packages/docker/README.md"]
+    }
+  }
+}

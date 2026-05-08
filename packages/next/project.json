@@ -1,0 +1,14 @@
+{
+  "name": "next",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/next",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "outputs": ["{workspaceRoot}/dist/packages/next/README.md"],
+      "command": "node ./scripts/copy-readme.js next",
+      "inputs": ["copyReadme"]
+    }
+  },
+  "implicitDependencies": ["jest"]
+}

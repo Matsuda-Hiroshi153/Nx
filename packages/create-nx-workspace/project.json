@@ -1,0 +1,46 @@
+{
+  "name": "create-nx-workspace",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/create-nx-workspace",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": [
+        "{workspaceRoot}/dist/packages/create-nx-workspace/bin/create-nx-workspace.js",
+        "{workspaceRoot}/dist/packages/create-nx-workspace/README.md"
+      ],
+      "options": {
+        "commands": [
+          {
+            "command": "node ./scripts/chmod dist/packages/create-nx-workspace/bin/create-nx-workspace.js"
+          },
+          {
+            "command": "node ./scripts/copy-readme.js create-nx-workspace"
+          },
+          {
+            "command": "node ./scripts/replace-versions.js dist/packages/create-nx-workspace/bin/create-nx-workspace.js"
+          }
+        ],
+        "parallel": false
+      },
+      "inputs": [
+        "copyReadme",
+        { "dependentTasksOutputFiles": "**/bin/create-nx-workspace.js" },
+        "{workspaceRoot}/scripts/replace-versions.js",
+        "{workspaceRoot}/scripts/chmod.js"
+      ]
+    }
+  },
+  "implicitDependencies": [
+    "workspace",
+    "js",
+    "react",
+    "expo",
+    "next",
+    "angular",
+    "nest",
+    "express",
+    "vue"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "remix",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/remix/src",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "outputs": ["{workspaceRoot}/dist/packages/remix/README.md"],
+      "command": "node ./scripts/copy-readme.js remix",
+      "inputs": ["copyReadme"]
+    }
+  },
+  "implicitDependencies": ["cypress", "eslint"],
+  "tags": []
+}

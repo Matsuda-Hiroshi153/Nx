@@ -1,0 +1,77 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`react:storybook-configuration should configure everything and install correct dependencies 1`] = `
+"import type { StorybookConfig } from '@storybook/react-vite';
+
+import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
+import { mergeConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+const config: StorybookConfig = {
+  stories: ['../src/lib/**/*.@(mdx|stories.@(js|jsx|ts|tsx))'],
+  addons: [],
+  framework: {
+    name: '@storybook/react-vite',
+    options: {},
+  },
+
+  viteFinal: async (config) =>
+    mergeConfig(config, {
+      plugins: [react(), nxViteTsPaths()],
+    }),
+};
+
+export default config;
+
+// To customize your Vite configuration you can use the viteFinal field.
+// Check https://storybook.js.org/docs/react/builders/vite#configuration
+// and https://nx.dev/recipes/storybook/custom-builder-configs
+"
+`;
+
+exports[`react:storybook-configuration should generate stories for components 1`] = `
+"import type { Meta, StoryObj } from '@storybook/react-webpack5';
+import { MyComponent } from './my-component';
+import { expect } from 'storybook/test';
+
+const meta = {
+  component: MyComponent,
+  title: 'MyComponent',
+} satisfies Meta<typeof MyComponent>;
+export default meta;
+
+type Story = StoryObj<typeof MyComponent>;
+
+export const Primary = {
+  args: {},
+} satisfies Story;
+
+export const Heading = {
+  args: {},
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/MyComponent/gi)).toBeTruthy();
+  },
+} satisfies Story;
+"
+`;
+
+exports[`react:storybook-configuration should generate stories for components written in plain JS 1`] = `
+"import componentName from './test-ui-libplain';
+import { expect } from 'storybook/test';
+
+export default {
+  component: Test,
+  title: 'Test',};
+
+export const Primary = {
+  args: {
+  },
+};
+
+export const Heading: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/Welcome to Test!/gi)).toBeTruthy();
+  },
+};
+"
+`;

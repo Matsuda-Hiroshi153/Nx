@@ -1,0 +1,197 @@
+---
+title: Vite Plugin for Nx
+description: Use Vite with Nx for inferred dev/build tasks, generators, and CI-friendly workflows.
+sidebar:
+  label: Introduction
+weight: 2
+filter: 'type:References'
+---
+
+[Vite](https://vite.dev/) is a fast build tool and dev server for modern web apps.
+
+The `@nx/vite` plugin adds [inferred targets](#configuration) and [project configuration generators](#setup).
+
+{% aside type="note" title="Vitest is now in @nx/vitest" %}
+Starting with Nx v22, Vitest support has moved to the dedicated [`@nx/vitest` plugin](/docs/technologies/test-tools/vitest/introduction). In Nx v21 and prior, `@nx/vite` contained what is now in `@nx/vitest`. If you are upgrading, see the [migration guide](/docs/technologies/test-tools/vitest/guides/migrating-from-nx-vite).
+{% /aside %}
+
+You can use Vite with Nx without the plugin and still get [task caching](/docs/features/cache-task-results), [task orchestration](/docs/features/run-tasks), and the [project graph](/docs/features/explore-graph).
+
+## Requirements
+
+The `@nx/vite` plugin supports the following package versions.
+
+| Package | Supported Versions                         |
+| ------- | ------------------------------------------ |
+| `vite`  | ^5.0.0 \|\| ^6.0.0 \|\| ^7.0.0 \|\| ^8.0.0 |
+
+[Nx generators](/docs/features/generate-code) install the latest supported versions automatically when scaffolding new projects.
+
+## Setup
+
+### Add to an existing workspace
+
+{% aside type="note" title="Keep Nx Package Versions In Sync" %}
+Make sure to install the `@nx/vite` version that matches the version of `nx` in your repository. If the version numbers get out of sync, you can encounter some difficult to debug errors. You can [fix Nx version mismatches with this recipe](/docs/guides/tips-n-tricks/keep-nx-versions-in-sync).
+Using `nx add` helps ensure the correct version is installed and configured.
+{% /aside %}
+
+Install the plugin:
+
+```shell
+nx add @nx/vite
+```
+
+Configure an existing project to use Vite:
+
+```shell
+nx g @nx/vite:configuration --project=my-app
+```
+
+Verify inferred tasks in the project details view:
+
+```shell
+nx show project my-app --web
+```
+
+Replace `my-app` with your project name.
+
+### Create a new workspace
+
+Use a framework preset and keep the setup minimal:
+
+{% tabs syncKey="framework" %}
+{% tabitem label="React" %}
+
+```shell
+npx create-nx-workspace@latest --preset=react-standalone --bundler=vite
+```
+
+{% /tabitem %}
+{% tabitem label="Web" %}
+
+```shell
+npx create-nx-workspace@latest --preset=web-components --bundler=vite
+```
+
+{% /tabitem %}
+{% /tabs %}
+
+For the full framework workflows, see the [React introduction](/docs/technologies/react/introduction) or [Web app reference](/docs/reference/web).
+
+## Local development
+
+- `nx dev my-app` starts the Vite dev server for the project (same as the deprecated `serve` target).
+- `nx build my-app` creates a production build in `dist/` (controlled by `build.outDir` in `vite.config.*`) and registers the outputs for Nx caching.
+- `nx preview my-app` serves the production build using Vite preview (runs after `build`).
+- `nx serve-static my-app` serves the built assets from `dist/` for quick smoke tests.
+- `nx typecheck my-app` runs TypeScript typechecking when a `tsconfig*.json` exists in the project.
+
+Replace `my-app` with your project name.
+
+## Configuration
+
+### Configure task inference
+
+The `@nx/vite` plugin infers tasks by reading Vite config files. Any of the following config files will be picked up:
+
+- `vite.config.js`
+- `vite.config.ts`
+- `vite.config.mjs`
+- `vite.config.mts`
+- `vite.config.cjs`
+- `vite.config.cts`
+
+Build targets are only created when the project is buildable. A project is treated as buildable when any of the following are true:
+
+- `build.lib` is set in `vite.config.*`
+- `build.rollupOptions.input` or `build.rolldownOptions.input` is set (Vite 8 uses `rolldownOptions`)
+- `builder.buildApp` is set
+- an `index.html` file exists at the project root
+
+Dev, preview, and serve-static targets are created for buildable projects. If you are in library mode (`build.lib`), these targets are skipped unless you explicitly configure a dev server (e.g. `server.host` or `server.port`).
+
+Typecheck targets are created when a `tsconfig*.json` file exists in the project.
+
+### Plugin options
+
+Configure `@nx/vite/plugin` in the `plugins` array in `nx.json`:
+
+```json
+// nx.json
+{
+  "plugins": [
+    {
+      "plugin": "@nx/vite/plugin",
+      "options": {
+        "buildTargetName": "build",
+        "previewTargetName": "preview",
+        "serveTargetName": "serve",
+        "devTargetName": "dev",
+        "serveStaticTargetName": "serve-static",
+        "typecheckTargetName": "typecheck",
+        "buildDepsTargetName": "build-deps",
+        "watchDepsTargetName": "watch-deps"
+      }
+    }
+  ]
+}
+```
+
+`serveTargetName` is deprecated; use `devTargetName` instead. `buildDepsTargetName` and `watchDepsTargetName` create targets that build or watch project dependencies.
+
+| Option                  | Description                                          | Default        |
+| ----------------------- | ---------------------------------------------------- | -------------- |
+| `buildTargetName`       | Name of the Vite build target                        | `build`        |
+| `previewTargetName`     | Name of the Vite preview target                      | `preview`      |
+| `serveTargetName`       | Name of the deprecated Vite serve target             | `serve`        |
+| `devTargetName`         | Name of the Vite dev server target                   | `dev`          |
+| `serveStaticTargetName` | Name of the static file server target                | `serve-static` |
+| `typecheckTargetName`   | Name of the typecheck target                         | `typecheck`    |
+| `buildDepsTargetName`   | Name of the build-deps target for dependency builds  | none           |
+| `watchDepsTargetName`   | Name of the watch-deps target for dependency watches | none           |
+
+### Disable or scope inference
+
+To stop inference for a specific project, exclude its config file with `include`/`exclude` filters in `nx.json`:
+
+```json
+// nx.json
+{
+  "plugins": [
+    {
+      "plugin": "@nx/vite/plugin",
+      "exclude": ["apps/legacy/**"]
+    }
+  ]
+}
+```
+
+To avoid specific targets, adjust the config files that trigger them. For example, remove `tsconfig*.json` to stop `typecheck`, or use library mode (`build.lib`) to skip `dev`, `preview`, and `serve-static` unless you set dev server options.
+
+### View inferred tasks
+
+To see what tasks Nx inferred for a project, open the [project details view](/docs/concepts/inferred-tasks) in Nx Console or run:
+
+```shell
+nx show project my-app --web
+```
+
+## CI and scale
+
+Use Nx to keep CI fast in large monorepos:
+
+- Run only affected Vite projects: `nx affected -t build,typecheck`.
+- Enable remote caching with [Nx Cloud](/docs/guides/nx-cloud/setup-ci) using `nx connect`.
+- Follow the [CI setup guide](/docs/guides/nx-cloud/setup-ci) for a full pipeline.
+
+## What's next
+
+{% cardgrid %}
+{% linkcard title="Configure Vite" description="Set up Vite config, Nx-specific plugins, and recommended defaults." href="/docs/technologies/build-tools/vite/guides/configure-vite" /%}
+{% linkcard title="React with Nx" description="Learn the React workflow in an Nx monorepo and how Vite fits." href="/docs/technologies/react/introduction" /%}
+{% linkcard title="Vue with Nx" description="See the Vue workflow in Nx and where Vite is used." href="/docs/technologies/vue/introduction" /%}
+{% linkcard title="Vitest with Nx" description="Add and run Vitest tests, including CI-friendly patterns." href="/docs/technologies/test-tools/vitest/introduction" /%}
+{% linkcard title="Vite Generators" description="Browse all Vite generator options for configuration and testing." href="/docs/technologies/build-tools/vite/generators" /%}
+{% linkcard title="Vite Executors" description="Browse all Vite executor options for dev and build." href="/docs/technologies/build-tools/vite/executors" /%}
+{% /cardgrid %}

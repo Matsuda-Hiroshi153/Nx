@@ -1,0 +1,18 @@
+<%_ if (style !== 'none') { var wrapper = 'div'; _%>
+import styles from './<%= fileName %>.module.<%= style %>';
+<% } else { var wrapper = 'div'; } %>
+
+export function Index() {
+  /*
+   * Replace the elements below with your own.
+   *
+   * Note: The corresponding styles are in the ./<%= fileName %>.<%= style %> file.
+   */
+  return (
+    <<%= wrapper %><% if (style !== 'none') {%> className={styles.page}<% } %>>
+      <%- appContent %>
+    </<%= wrapper %>>
+  );
+}
+
+export default Index;

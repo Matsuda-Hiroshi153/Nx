@@ -1,0 +1,14 @@
+{
+  "name": "plugin",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/plugin/src",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "command": "node ./scripts/copy-readme.js plugin",
+      "inputs": ["copyReadme"],
+      "outputs": ["{workspaceRoot}/dist/packages/plugin/README.md"]
+    }
+  },
+  "implicitDependencies": ["vitest"]
+}

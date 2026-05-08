@@ -1,0 +1,1359 @@
+import { CreateNodesContextV2 } from '@nx/devkit';
+import { TempFs } from '@nx/devkit/internal-testing-utils';
+import * as jsUtils from '@nx/js';
+import { PlaywrightTestConfig } from '@playwright/test';
+import { join } from 'node:path';
+import { createNodesV2 } from './plugin';
+
+describe('@nx/playwright/plugin', () => {
+  let createNodesFunction = createNodesV2[1];
+  let context: CreateNodesContextV2;
+  let tempFs: TempFs;
+  let cwd = process.cwd();
+  let originalCacheProjectGraph: string | undefined;
+
+  beforeEach(async () => {
+    tempFs = new TempFs('playwright-plugin');
+    await tempFs.createFiles({
+      'package.json': '{}',
+      'package-lock.json': '{}',
+      'playwright.config.js': 'module.exports = {}',
+    });
+
+    context = {
+      nxJsonConfiguration: {
+        namedInputs: {
+          default: ['{projectRoot}/**/*'],
+          production: ['!{projectRoot}/**/*.spec.ts'],
+        },
+      },
+      workspaceRoot: tempFs.tempDir,
+    };
+
+    process.chdir(tempFs.tempDir);
+    originalCacheProjectGraph = process.env.NX_CACHE_PROJECT_GRAPH;
+    process.env.NX_CACHE_PROJECT_GRAPH = 'false';
+  });
+
+  afterEach(() => {
+    jest.resetModules();
+    process.chdir(cwd);
+    process.env.NX_CACHE_PROJECT_GRAPH = originalCacheProjectGraph;
+  });
+
+  it('should create nodes with default playwright configuration', async () => {
+    await mockPlaywrightConfig(tempFs, {});
+    const results = await createNodesFunction(
+      ['playwright.config.js'],
+      {
+        targetName: 'e2e',
+      },
+      context
+    );
+
+    expect(results).toMatchInlineSnapshot(`
+      [
+        [
+          "playwright.config.js",
+          {
+            "projects": {
+              ".": {
+                "metadata": {
+                  "targetGroups": {
+                    "E2E (CI)": [
+                      "e2e-ci",
+                      "e2e-ci--merge-reports",
+                    ],
+                  },
+                },
+                "root": ".",
+                "targets": {
+                  "e2e": {
+                    "cache": true,
+                    "command": "playwright test",
+                    "inputs": [
+                      "default",
+                      "^production",
+                      "^{projectRoot}/tsconfig*.json",
+                      {
+                        "externalDependencies": [
+                          "@playwright/test",
+                        ],
+                      },
+                    ],
+                    "metadata": {
+                      "description": "Runs Playwright Tests",
+                      "help": {
+                        "command": "npx playwright test --help",
+                        "example": {
+                          "options": {
+                            "workers": 1,
+                          },
+                        },
+                      },
+                      "technologies": [
+                        "playwright",
+                      ],
+                    },
+                    "options": {
+                      "cwd": "{projectRoot}",
+                    },
+                    "outputs": [
+                      "{projectRoot}/test-results",
+                    ],
+                    "parallelism": false,
+                  },
+                  "e2e-ci": {
+                    "cache": true,
+                    "dependsOn": [],
+                    "executor": "nx:noop",
+                    "inputs": [
+                      "default",
+                      "^production",
+                      "^{projectRoot}/tsconfig*.json",
+                      {
+                        "externalDependencies": [
+                          "@playwright/test",
+                        ],
+                      },
+                    ],
+                    "metadata": {
+                      "description": "Runs Playwright Tests in CI",
+                      "help": {
+                        "command": "npx playwright test --help",
+                        "example": {
+                          "options": {
+                            "workers": 1,
+                          },
+                        },
+                      },
+                      "nonAtomizedTarget": "e2e",
+                      "technologies": [
+                        "playwright",
+                      ],
+                    },
+                    "outputs": [
+                      "{projectRoot}/test-results",
+                    ],
+                    "parallelism": false,
+                  },
+                  "e2e-ci--merge-reports": {
+                    "cache": true,
+                    "executor": "@nx/playwright:merge-reports",
+                    "inputs": [
+                      "default",
+                      "^production",
+                      "^{projectRoot}/tsconfig*.json",
+                      {
+                        "externalDependencies": [
+                          "@playwright/test",
+                        ],
+                      },
+                    ],
+                    "metadata": {
+                      "description": "Merges Playwright blob reports from atomized tasks to produce unified reports for the configured reporters.",
+                      "technologies": [
+                        "playwright",
+                      ],
+                    },
+                    "options": {
+                      "config": "playwright.config.js",
+                      "expectedSuites": 0,
+                    },
+                    "outputs": [],
+                  },
+                },
+              },
+            },
+          },
+        ],
+      ]
+    `);
+  });
+
+  it('should create nodes with reporters configured', async () => {
+    await mockPlaywrightConfig(tempFs, {
+      reporter: [
+        ['list'],
+        [
+          'json',
+          // test absolute path
+          { outputFile: join(tempFs.tempDir, 'test-results/report.json') },
+        ],
+        // test relative path
+        ['html', { outputFolder: 'test-results/html' }],
+      ],
+    });
+    const results = await createNodesFunction(
+      ['playwright.config.js'],
+      {
+        targetName: 'e2e',
+      },
+      context
+    );
+
+    expect(results).toMatchInlineSnapshot(`
+      [
+        [
+          "playwright.config.js",
+          {
+            "projects": {
+              ".": {
+                "metadata": {
+                  "targetGroups": {
+                    "E2E (CI)": [
+                      "e2e-ci",
+                      "e2e-ci--merge-reports",
+                    ],
+                  },
+                },
+                "root": ".",
+                "targets": {
+                  "e2e": {
+                    "cache": true,
+                    "command": "playwright test",
+                    "inputs": [
+                      "default",
+                      "^production",
+                      "^{projectRoot}/tsconfig*.json",
+                      {
+                        "externalDependencies": [
+                          "@playwright/test",
+                        ],
+                      },
+                    ],
+                    "metadata": {
+                      "description": "Runs Playwright Tests",
+                      "help": {
+                        "command": "npx playwright test --help",
+                        "example": {
+                          "options": {
+                            "workers": 1,
+                          },
+                        },
+                      },
+                      "technologies": [
+                        "playwright",
+                      ],
+                    },
+                    "options": {
+                      "cwd": "{projectRoot}",
+                    },
+                    "outputs": [
+                      "{projectRoot}/test-results",
+                      "{projectRoot}/test-results/report.json",
+                      "{projectRoot}/test-results/html",
+                    ],
+                    "parallelism": false,
+                  },
+                  "e2e-ci": {
+                    "cache": true,
+                    "dependsOn": [],
+                    "executor": "nx:noop",
+                    "inputs": [
+                      "default",
+                      "^production",
+                      "^{projectRoot}/tsconfig*.json",
+                      {
+                        "externalDependencies": [
+                          "@playwright/test",
+                        ],
+                      },
+                    ],
+                    "metadata": {
+                      "description": "Runs Playwright Tests in CI",
+                      "help": {
+                        "command": "npx playwright test --help",
+                        "example": {
+                          "options": {
+                            "workers": 1,
+                          },
+                        },
+                      },
+                      "nonAtomizedTarget": "e2e",
+                      "technologies": [
+                        "playwright",
+                      ],
+                    },
+                    "outputs": [
+                      "{projectRoot}/test-results",
+                      "{projectRoot}/test-results/report.json",
+                      "{projectRoot}/test-results/html",
+                    ],
+                    "parallelism": false,
+                  },
+                  "e2e-ci--merge-reports": {
+                    "cache": true,
+                    "executor": "@nx/playwright:merge-reports",
+                    "inputs": [
+                      "default",
+                      "^production",
+                      "^{projectRoot}/tsconfig*.json",
+                      {
+                        "externalDependencies": [
+                          "@playwright/test",
+                        ],
+                      },
+                    ],
+                    "metadata": {
+                      "description": "Merges Playwright blob reports from atomized tasks to produce unified reports for the configured reporters.",
+                      "technologies": [
+                        "playwright",
+                      ],
+                    },
+                    "options": {
+                      "config": "playwright.config.js",
+                      "expectedSuites": 0,
+                    },
+                    "outputs": [
+                      "{projectRoot}/test-results/report.json",
+                      "{projectRoot}/test-results/html",
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        ],
+      ]
+    `);
+  });
+
+  it('should create nodes for distributed CI', async () => {
+    await mockPlaywrightConfig(
+      tempFs,
+      `module.exports = {
+      testDir: 'tests',
+      testIgnore: [/.*skip.*/, '**/ignored/**'],
+      reporter: [
+        ['html', { outputFolder: 'test-results/html' }],
+        ['junit', { outputFile: 'test-results/report.xml' }],
+      ],
+    }`
+    );
+    await tempFs.createFiles({
+      'tests/run-me.spec.ts': '',
+      'tests/run-me-2.spec.ts': '',
+      'tests/skip-me.spec.ts': '',
+      'tests/ignored/run-me.spec.ts': '',
+      'not-tests/run-me.spec.ts': '',
+    });
+
+    const results = await createNodesFunction(
+      ['playwright.config.js'],
+      {
+        targetName: 'e2e',
+        ciTargetName: 'e2e-ci',
+      },
+      context
+    );
+    const project = results[0][1].projects['.'];
+    const { targets } = project;
+    expect(project.metadata.targetGroups).toMatchInlineSnapshot(`
+      {
+        "E2E (CI)": [
+          "e2e-ci--tests/run-me-2.spec.ts",
+          "e2e-ci--tests/run-me.spec.ts",
+          "e2e-ci",
+          "e2e-ci--merge-reports",
+        ],
+      }
+    `);
+    expect(targets['e2e-ci']).toMatchInlineSnapshot(`
+      {
+        "cache": true,
+        "dependsOn": [
+          {
+            "options": "forward",
+            "params": "forward",
+            "projects": "self",
+            "target": "e2e-ci--tests/run-me-2.spec.ts",
+          },
+          {
+            "options": "forward",
+            "params": "forward",
+            "projects": "self",
+            "target": "e2e-ci--tests/run-me.spec.ts",
+          },
+        ],
+        "executor": "nx:noop",
+        "inputs": [
+          "default",
+          "^production",
+          "^{projectRoot}/tsconfig*.json",
+          {
+            "externalDependencies": [
+              "@playwright/test",
+            ],
+          },
+        ],
+        "metadata": {
+          "description": "Runs Playwright Tests in CI",
+          "help": {
+            "command": "npx playwright test --help",
+            "example": {
+              "options": {
+                "workers": 1,
+              },
+            },
+          },
+          "nonAtomizedTarget": "e2e",
+          "technologies": [
+            "playwright",
+          ],
+        },
+        "outputs": [
+          "{projectRoot}/test-results",
+          "{projectRoot}/test-results/html",
+          "{projectRoot}/test-results/report.xml",
+        ],
+        "parallelism": false,
+      }
+    `);
+    expect(targets['e2e-ci--tests/run-me.spec.ts']).toMatchInlineSnapshot(`
+      {
+        "cache": true,
+        "command": "playwright test tests/run-me.spec.ts --output=test-results/tests-run-me-spec-ts",
+        "inputs": [
+          "default",
+          "^production",
+          "^{projectRoot}/tsconfig*.json",
+          {
+            "externalDependencies": [
+              "@playwright/test",
+            ],
+          },
+        ],
+        "metadata": {
+          "description": "Runs Playwright Tests in tests/run-me.spec.ts in CI",
+          "help": {
+            "command": "npx playwright test --help",
+            "example": {
+              "options": {
+                "workers": 1,
+              },
+            },
+          },
+          "technologies": [
+            "playwright",
+          ],
+        },
+        "options": {
+          "cwd": "{projectRoot}",
+          "env": {
+            "PLAYWRIGHT_HTML_OUTPUT_DIR": "test-results/html/tests-run-me-spec-ts",
+            "PLAYWRIGHT_HTML_REPORT": "test-results/html/tests-run-me-spec-ts",
+            "PLAYWRIGHT_JUNIT_OUTPUT_FILE": "test-results/tests-run-me-spec-ts/report.xml",
+          },
+        },
+        "outputs": [
+          "{projectRoot}/test-results/tests-run-me-spec-ts",
+          "{projectRoot}/test-results/html/tests-run-me-spec-ts",
+          "{projectRoot}/test-results/tests-run-me-spec-ts/report.xml",
+        ],
+        "parallelism": false,
+      }
+    `);
+    expect(targets['e2e-ci--tests/run-me-2.spec.ts']).toMatchInlineSnapshot(`
+      {
+        "cache": true,
+        "command": "playwright test tests/run-me-2.spec.ts --output=test-results/tests-run-me-2-spec-ts",
+        "inputs": [
+          "default",
+          "^production",
+          "^{projectRoot}/tsconfig*.json",
+          {
+            "externalDependencies": [
+              "@playwright/test",
+            ],
+          },
+        ],
+        "metadata": {
+          "description": "Runs Playwright Tests in tests/run-me-2.spec.ts in CI",
+          "help": {
+            "command": "npx playwright test --help",
+            "example": {
+              "options": {
+                "workers": 1,
+              },
+            },
+          },
+          "technologies": [
+            "playwright",
+          ],
+        },
+        "options": {
+          "cwd": "{projectRoot}",
+          "env": {
+            "PLAYWRIGHT_HTML_OUTPUT_DIR": "test-results/html/tests-run-me-2-spec-ts",
+            "PLAYWRIGHT_HTML_REPORT": "test-results/html/tests-run-me-2-spec-ts",
+            "PLAYWRIGHT_JUNIT_OUTPUT_FILE": "test-results/tests-run-me-2-spec-ts/report.xml",
+          },
+        },
+        "outputs": [
+          "{projectRoot}/test-results/tests-run-me-2-spec-ts",
+          "{projectRoot}/test-results/html/tests-run-me-2-spec-ts",
+          "{projectRoot}/test-results/tests-run-me-2-spec-ts/report.xml",
+        ],
+        "parallelism": false,
+      }
+    `);
+    expect(targets['e2e-ci--tests/skip-me.spec.ts']).not.toBeDefined();
+    expect(targets['e2e-ci--tests/ignored/run-me.spec.ts']).not.toBeDefined();
+    expect(targets['e2e-ci--not-tests/run-me.spec.ts']).not.toBeDefined();
+  });
+
+  it('should create nodes for distributed CI and merge reports', async () => {
+    await mockPlaywrightConfig(
+      tempFs,
+      `module.exports = {
+      testDir: 'tests',
+      reporter: [
+        ['html', { outputFolder: 'test-results/html' }],
+        ['junit', { outputFile: 'test-results/report.xml' }],
+        ['blob', { outputFile: 'blob-report/blob.zip' }],
+      ],
+    }`
+    );
+    await tempFs.createFiles({
+      'tests/run-me.spec.ts': '',
+      'tests/run-me-2.spec.ts': '',
+    });
+
+    const results = await createNodesFunction(
+      ['playwright.config.js'],
+      {
+        targetName: 'e2e',
+        ciTargetName: 'e2e-ci',
+      },
+      context
+    );
+    const project = results[0][1].projects['.'];
+    const { targets } = project;
+    expect(project.metadata.targetGroups).toMatchInlineSnapshot(`
+      {
+        "E2E (CI)": [
+          "e2e-ci--tests/run-me-2.spec.ts",
+          "e2e-ci--tests/run-me.spec.ts",
+          "e2e-ci",
+          "e2e-ci--merge-reports",
+        ],
+      }
+    `);
+    expect(targets['e2e-ci']).toMatchInlineSnapshot(`
+      {
+        "cache": true,
+        "dependsOn": [
+          {
+            "options": "forward",
+            "params": "forward",
+            "projects": "self",
+            "target": "e2e-ci--tests/run-me-2.spec.ts",
+          },
+          {
+            "options": "forward",
+            "params": "forward",
+            "projects": "self",
+            "target": "e2e-ci--tests/run-me.spec.ts",
+          },
+        ],
+        "executor": "nx:noop",
+        "inputs": [
+          "default",
+          "^production",
+          "^{projectRoot}/tsconfig*.json",
+          {
+            "externalDependencies": [
+              "@playwright/test",
+            ],
+          },
+        ],
+        "metadata": {
+          "description": "Runs Playwright Tests in CI",
+          "help": {
+            "command": "npx playwright test --help",
+            "example": {
+              "options": {
+                "workers": 1,
+              },
+            },
+          },
+          "nonAtomizedTarget": "e2e",
+          "technologies": [
+            "playwright",
+          ],
+        },
+        "outputs": [
+          "{projectRoot}/test-results",
+          "{projectRoot}/test-results/html",
+          "{projectRoot}/test-results/report.xml",
+          "{projectRoot}/blob-report",
+        ],
+        "parallelism": false,
+      }
+    `);
+    expect(targets['e2e-ci--tests/run-me.spec.ts']).toMatchInlineSnapshot(`
+      {
+        "cache": true,
+        "command": "playwright test tests/run-me.spec.ts --output=test-results/tests-run-me-spec-ts",
+        "inputs": [
+          "default",
+          "^production",
+          "^{projectRoot}/tsconfig*.json",
+          {
+            "externalDependencies": [
+              "@playwright/test",
+            ],
+          },
+        ],
+        "metadata": {
+          "description": "Runs Playwright Tests in tests/run-me.spec.ts in CI",
+          "help": {
+            "command": "npx playwright test --help",
+            "example": {
+              "options": {
+                "workers": 1,
+              },
+            },
+          },
+          "technologies": [
+            "playwright",
+          ],
+        },
+        "options": {
+          "cwd": "{projectRoot}",
+          "env": {
+            "PLAYWRIGHT_BLOB_OUTPUT_FILE": "blob-report/tests-run-me-spec-ts.zip",
+            "PLAYWRIGHT_HTML_OUTPUT_DIR": "test-results/html/tests-run-me-spec-ts",
+            "PLAYWRIGHT_HTML_REPORT": "test-results/html/tests-run-me-spec-ts",
+            "PLAYWRIGHT_JUNIT_OUTPUT_FILE": "test-results/tests-run-me-spec-ts/report.xml",
+          },
+        },
+        "outputs": [
+          "{projectRoot}/test-results/tests-run-me-spec-ts",
+          "{projectRoot}/test-results/html/tests-run-me-spec-ts",
+          "{projectRoot}/test-results/tests-run-me-spec-ts/report.xml",
+          "{projectRoot}/blob-report/tests-run-me-spec-ts.zip",
+        ],
+        "parallelism": false,
+      }
+    `);
+    expect(targets['e2e-ci--tests/run-me-2.spec.ts']).toMatchInlineSnapshot(`
+      {
+        "cache": true,
+        "command": "playwright test tests/run-me-2.spec.ts --output=test-results/tests-run-me-2-spec-ts",
+        "inputs": [
+          "default",
+          "^production",
+          "^{projectRoot}/tsconfig*.json",
+          {
+            "externalDependencies": [
+              "@playwright/test",
+            ],
+          },
+        ],
+        "metadata": {
+          "description": "Runs Playwright Tests in tests/run-me-2.spec.ts in CI",
+          "help": {
+            "command": "npx playwright test --help",
+            "example": {
+              "options": {
+                "workers": 1,
+              },
+            },
+          },
+          "technologies": [
+            "playwright",
+          ],
+        },
+        "options": {
+          "cwd": "{projectRoot}",
+          "env": {
+            "PLAYWRIGHT_BLOB_OUTPUT_FILE": "blob-report/tests-run-me-2-spec-ts.zip",
+            "PLAYWRIGHT_HTML_OUTPUT_DIR": "test-results/html/tests-run-me-2-spec-ts",
+            "PLAYWRIGHT_HTML_REPORT": "test-results/html/tests-run-me-2-spec-ts",
+            "PLAYWRIGHT_JUNIT_OUTPUT_FILE": "test-results/tests-run-me-2-spec-ts/report.xml",
+          },
+        },
+        "outputs": [
+          "{projectRoot}/test-results/tests-run-me-2-spec-ts",
+          "{projectRoot}/test-results/html/tests-run-me-2-spec-ts",
+          "{projectRoot}/test-results/tests-run-me-2-spec-ts/report.xml",
+          "{projectRoot}/blob-report/tests-run-me-2-spec-ts.zip",
+        ],
+        "parallelism": false,
+      }
+    `);
+    expect(targets['e2e-ci--merge-reports']).toMatchInlineSnapshot(`
+      {
+        "cache": true,
+        "executor": "@nx/playwright:merge-reports",
+        "inputs": [
+          "default",
+          "^production",
+          "^{projectRoot}/tsconfig*.json",
+          {
+            "externalDependencies": [
+              "@playwright/test",
+            ],
+          },
+        ],
+        "metadata": {
+          "description": "Merges Playwright blob reports from atomized tasks to produce unified reports for the configured reporters.",
+          "technologies": [
+            "playwright",
+          ],
+        },
+        "options": {
+          "config": "playwright.config.js",
+          "expectedSuites": 2,
+        },
+        "outputs": [
+          "{projectRoot}/test-results/html",
+          "{projectRoot}/test-results/report.xml",
+        ],
+      }
+    `);
+  });
+
+  it('should infer dependsOn using the task run in the webServer.command and not set parallelism to false', async () => {
+    await mockPlaywrightConfig(tempFs, {
+      testDir: 'tests',
+      webServer: {
+        command: 'npx nx run app1:serve',
+        reuseExistingServer: true,
+      },
+    });
+    await tempFs.createFiles({
+      'tests/run-me.spec.ts': '',
+      'tests/run-me-2.spec.ts': '',
+    });
+
+    const results = await createNodesFunction(
+      ['playwright.config.js'],
+      {
+        targetName: 'e2e',
+        ciTargetName: 'e2e-ci',
+      },
+      context
+    );
+    const project = results[0][1].projects['.'];
+    const { targets } = project;
+    expect(targets['e2e']).toMatchInlineSnapshot(`
+      {
+        "cache": true,
+        "command": "playwright test",
+        "dependsOn": [
+          {
+            "projects": [
+              "app1",
+            ],
+            "target": "serve",
+          },
+        ],
+        "inputs": [
+          "default",
+          "^production",
+          "^{projectRoot}/tsconfig*.json",
+          {
+            "externalDependencies": [
+              "@playwright/test",
+            ],
+          },
+        ],
+        "metadata": {
+          "description": "Runs Playwright Tests",
+          "help": {
+            "command": "npx playwright test --help",
+            "example": {
+              "options": {
+                "workers": 1,
+              },
+            },
+          },
+          "technologies": [
+            "playwright",
+          ],
+        },
+        "options": {
+          "cwd": "{projectRoot}",
+        },
+        "outputs": [
+          "{projectRoot}/test-results",
+        ],
+      }
+    `);
+    expect(targets['e2e-ci']).toMatchInlineSnapshot(`
+      {
+        "cache": true,
+        "dependsOn": [
+          {
+            "options": "forward",
+            "params": "forward",
+            "projects": "self",
+            "target": "e2e-ci--tests/run-me-2.spec.ts",
+          },
+          {
+            "options": "forward",
+            "params": "forward",
+            "projects": "self",
+            "target": "e2e-ci--tests/run-me.spec.ts",
+          },
+        ],
+        "executor": "nx:noop",
+        "inputs": [
+          "default",
+          "^production",
+          "^{projectRoot}/tsconfig*.json",
+          {
+            "externalDependencies": [
+              "@playwright/test",
+            ],
+          },
+        ],
+        "metadata": {
+          "description": "Runs Playwright Tests in CI",
+          "help": {
+            "command": "npx playwright test --help",
+            "example": {
+              "options": {
+                "workers": 1,
+              },
+            },
+          },
+          "nonAtomizedTarget": "e2e",
+          "technologies": [
+            "playwright",
+          ],
+        },
+        "outputs": [
+          "{projectRoot}/test-results",
+        ],
+      }
+    `);
+    expect(project.metadata.targetGroups).toMatchInlineSnapshot(`
+      {
+        "E2E (CI)": [
+          "e2e-ci--tests/run-me-2.spec.ts",
+          "e2e-ci--tests/run-me.spec.ts",
+          "e2e-ci",
+          "e2e-ci--merge-reports",
+        ],
+      }
+    `);
+    expect(targets['e2e-ci--tests/run-me.spec.ts']).toMatchInlineSnapshot(`
+      {
+        "cache": true,
+        "command": "playwright test tests/run-me.spec.ts --output=test-results/tests-run-me-spec-ts",
+        "dependsOn": [
+          {
+            "projects": [
+              "app1",
+            ],
+            "target": "serve",
+          },
+        ],
+        "inputs": [
+          "default",
+          "^production",
+          "^{projectRoot}/tsconfig*.json",
+          {
+            "externalDependencies": [
+              "@playwright/test",
+            ],
+          },
+        ],
+        "metadata": {
+          "description": "Runs Playwright Tests in tests/run-me.spec.ts in CI",
+          "help": {
+            "command": "npx playwright test --help",
+            "example": {
+              "options": {
+                "workers": 1,
+              },
+            },
+          },
+          "technologies": [
+            "playwright",
+          ],
+        },
+        "options": {
+          "cwd": "{projectRoot}",
+          "env": {},
+        },
+        "outputs": [
+          "{projectRoot}/test-results/tests-run-me-spec-ts",
+        ],
+      }
+    `);
+    expect(targets['e2e-ci--tests/run-me-2.spec.ts']).toMatchInlineSnapshot(`
+      {
+        "cache": true,
+        "command": "playwright test tests/run-me-2.spec.ts --output=test-results/tests-run-me-2-spec-ts",
+        "dependsOn": [
+          {
+            "projects": [
+              "app1",
+            ],
+            "target": "serve",
+          },
+        ],
+        "inputs": [
+          "default",
+          "^production",
+          "^{projectRoot}/tsconfig*.json",
+          {
+            "externalDependencies": [
+              "@playwright/test",
+            ],
+          },
+        ],
+        "metadata": {
+          "description": "Runs Playwright Tests in tests/run-me-2.spec.ts in CI",
+          "help": {
+            "command": "npx playwright test --help",
+            "example": {
+              "options": {
+                "workers": 1,
+              },
+            },
+          },
+          "technologies": [
+            "playwright",
+          ],
+        },
+        "options": {
+          "cwd": "{projectRoot}",
+          "env": {},
+        },
+        "outputs": [
+          "{projectRoot}/test-results/tests-run-me-2-spec-ts",
+        ],
+      }
+    `);
+  });
+
+  it('should not set parallelism to false and should infer dependsOn using the tasks run in the different webServer.command that have reuseExistingServer set to true', async () => {
+    await mockPlaywrightConfig(tempFs, {
+      testDir: 'tests',
+      webServer: [
+        { command: 'npx nx run app1:serve', reuseExistingServer: true },
+        { command: 'npx nx run api1:serve', reuseExistingServer: true },
+        { command: 'npx nx run api2:dev', reuseExistingServer: true },
+        { command: 'npx nx run api3:serve', reuseExistingServer: false }, // this one should not be included in dependsOn
+      ],
+    });
+    await tempFs.createFiles({
+      'tests/run-me.spec.ts': '',
+      'tests/run-me-2.spec.ts': '',
+    });
+
+    const results = await createNodesFunction(
+      ['playwright.config.js'],
+      {
+        targetName: 'e2e',
+        ciTargetName: 'e2e-ci',
+      },
+      context
+    );
+    const project = results[0][1].projects['.'];
+    const { targets } = project;
+    expect(targets['e2e']).toMatchInlineSnapshot(`
+      {
+        "cache": true,
+        "command": "playwright test",
+        "dependsOn": [
+          {
+            "projects": [
+              "app1",
+              "api1",
+            ],
+            "target": "serve",
+          },
+          {
+            "projects": [
+              "api2",
+            ],
+            "target": "dev",
+          },
+        ],
+        "inputs": [
+          "default",
+          "^production",
+          "^{projectRoot}/tsconfig*.json",
+          {
+            "externalDependencies": [
+              "@playwright/test",
+            ],
+          },
+        ],
+        "metadata": {
+          "description": "Runs Playwright Tests",
+          "help": {
+            "command": "npx playwright test --help",
+            "example": {
+              "options": {
+                "workers": 1,
+              },
+            },
+          },
+          "technologies": [
+            "playwright",
+          ],
+        },
+        "options": {
+          "cwd": "{projectRoot}",
+        },
+        "outputs": [
+          "{projectRoot}/test-results",
+        ],
+      }
+    `);
+    expect(targets['e2e-ci']).toMatchInlineSnapshot(`
+      {
+        "cache": true,
+        "dependsOn": [
+          {
+            "options": "forward",
+            "params": "forward",
+            "projects": "self",
+            "target": "e2e-ci--tests/run-me-2.spec.ts",
+          },
+          {
+            "options": "forward",
+            "params": "forward",
+            "projects": "self",
+            "target": "e2e-ci--tests/run-me.spec.ts",
+          },
+        ],
+        "executor": "nx:noop",
+        "inputs": [
+          "default",
+          "^production",
+          "^{projectRoot}/tsconfig*.json",
+          {
+            "externalDependencies": [
+              "@playwright/test",
+            ],
+          },
+        ],
+        "metadata": {
+          "description": "Runs Playwright Tests in CI",
+          "help": {
+            "command": "npx playwright test --help",
+            "example": {
+              "options": {
+                "workers": 1,
+              },
+            },
+          },
+          "nonAtomizedTarget": "e2e",
+          "technologies": [
+            "playwright",
+          ],
+        },
+        "outputs": [
+          "{projectRoot}/test-results",
+        ],
+      }
+    `);
+    expect(project.metadata.targetGroups).toMatchInlineSnapshot(`
+      {
+        "E2E (CI)": [
+          "e2e-ci--tests/run-me-2.spec.ts",
+          "e2e-ci--tests/run-me.spec.ts",
+          "e2e-ci",
+          "e2e-ci--merge-reports",
+        ],
+      }
+    `);
+    expect(targets['e2e-ci--tests/run-me.spec.ts']).toMatchInlineSnapshot(`
+      {
+        "cache": true,
+        "command": "playwright test tests/run-me.spec.ts --output=test-results/tests-run-me-spec-ts",
+        "dependsOn": [
+          {
+            "projects": [
+              "app1",
+              "api1",
+            ],
+            "target": "serve",
+          },
+          {
+            "projects": [
+              "api2",
+            ],
+            "target": "dev",
+          },
+        ],
+        "inputs": [
+          "default",
+          "^production",
+          "^{projectRoot}/tsconfig*.json",
+          {
+            "externalDependencies": [
+              "@playwright/test",
+            ],
+          },
+        ],
+        "metadata": {
+          "description": "Runs Playwright Tests in tests/run-me.spec.ts in CI",
+          "help": {
+            "command": "npx playwright test --help",
+            "example": {
+              "options": {
+                "workers": 1,
+              },
+            },
+          },
+          "technologies": [
+            "playwright",
+          ],
+        },
+        "options": {
+          "cwd": "{projectRoot}",
+          "env": {},
+        },
+        "outputs": [
+          "{projectRoot}/test-results/tests-run-me-spec-ts",
+        ],
+      }
+    `);
+    expect(targets['e2e-ci--tests/run-me-2.spec.ts']).toMatchInlineSnapshot(`
+      {
+        "cache": true,
+        "command": "playwright test tests/run-me-2.spec.ts --output=test-results/tests-run-me-2-spec-ts",
+        "dependsOn": [
+          {
+            "projects": [
+              "app1",
+              "api1",
+            ],
+            "target": "serve",
+          },
+          {
+            "projects": [
+              "api2",
+            ],
+            "target": "dev",
+          },
+        ],
+        "inputs": [
+          "default",
+          "^production",
+          "^{projectRoot}/tsconfig*.json",
+          {
+            "externalDependencies": [
+              "@playwright/test",
+            ],
+          },
+        ],
+        "metadata": {
+          "description": "Runs Playwright Tests in tests/run-me-2.spec.ts in CI",
+          "help": {
+            "command": "npx playwright test --help",
+            "example": {
+              "options": {
+                "workers": 1,
+              },
+            },
+          },
+          "technologies": [
+            "playwright",
+          ],
+        },
+        "options": {
+          "cwd": "{projectRoot}",
+          "env": {},
+        },
+        "outputs": [
+          "{projectRoot}/test-results/tests-run-me-2-spec-ts",
+        ],
+      }
+    `);
+  });
+
+  describe('tsconfig inputs', () => {
+    const tsconfigFieldsInput = {
+      fields: ['compilerOptions', 'extends', 'files', 'include'],
+    };
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('should add tsconfig files from the project tsconfig extends chain that live outside the project root', async () => {
+      jest
+        .spyOn(jsUtils, 'getRootTsConfigFileName')
+        .mockReturnValue('tsconfig.base.json');
+      await tempFs.createFiles({
+        'tsconfig.base.json': JSON.stringify({}),
+        'tsconfig.shared.json': JSON.stringify({
+          extends: './tsconfig.base.json',
+        }),
+        'apps/my-app/package.json': '{}',
+        'apps/my-app/tsconfig.json': JSON.stringify({
+          extends: '../../tsconfig.shared.json',
+        }),
+        'apps/my-app/playwright.config.js': 'module.exports = {}',
+      });
+
+      const results = await createNodesFunction(
+        ['apps/my-app/playwright.config.js'],
+        { targetName: 'e2e' },
+        context
+      );
+
+      const inputs = results[0][1].projects['apps/my-app'].targets.e2e.inputs;
+      expect(inputs).toContainEqual({
+        ...tsconfigFieldsInput,
+        json: '{workspaceRoot}/tsconfig.shared.json',
+      });
+      // tsconfig.base.json is the root tsconfig (handled by native hasher)
+      expect(inputs).not.toContainEqual(
+        expect.objectContaining({
+          json: '{workspaceRoot}/tsconfig.base.json',
+        })
+      );
+    });
+
+    it('should add the workspace root tsconfig.json when tsconfig.base.json exists (handled by nxE2EPreset at runtime)', async () => {
+      jest
+        .spyOn(jsUtils, 'getRootTsConfigFileName')
+        .mockReturnValue('tsconfig.base.json');
+      await tempFs.createFiles({
+        'tsconfig.base.json': JSON.stringify({}),
+        'tsconfig.json': JSON.stringify({
+          extends: './tsconfig.base.json',
+          files: [],
+          include: [],
+        }),
+        'apps/my-app/package.json': '{}',
+        'apps/my-app/tsconfig.json': JSON.stringify({
+          extends: '../../tsconfig.base.json',
+        }),
+        'apps/my-app/playwright.config.js': 'module.exports = {}',
+      });
+
+      const results = await createNodesFunction(
+        ['apps/my-app/playwright.config.js'],
+        { targetName: 'e2e' },
+        context
+      );
+
+      const inputs = results[0][1].projects['apps/my-app'].targets.e2e.inputs;
+      expect(inputs).toContainEqual({
+        ...tsconfigFieldsInput,
+        json: '{workspaceRoot}/tsconfig.json',
+      });
+      expect(inputs).not.toContainEqual(
+        expect.objectContaining({
+          json: '{workspaceRoot}/tsconfig.base.json',
+        })
+      );
+    });
+
+    it('should not add the workspace root tsconfig.json when it is the native hasher file (no tsconfig.base.json)', async () => {
+      jest
+        .spyOn(jsUtils, 'getRootTsConfigFileName')
+        .mockReturnValue('tsconfig.json');
+      await tempFs.createFiles({
+        'tsconfig.json': JSON.stringify({}),
+        'apps/my-app/package.json': '{}',
+        'apps/my-app/tsconfig.json': JSON.stringify({
+          extends: '../../tsconfig.json',
+        }),
+        'apps/my-app/playwright.config.js': 'module.exports = {}',
+      });
+
+      const results = await createNodesFunction(
+        ['apps/my-app/playwright.config.js'],
+        { targetName: 'e2e' },
+        context
+      );
+
+      const inputs = results[0][1].projects['apps/my-app'].targets.e2e.inputs;
+      expect(inputs).not.toContainEqual(
+        expect.objectContaining({
+          json: '{workspaceRoot}/tsconfig.json',
+        })
+      );
+    });
+
+    it('should not add tsconfig files inside the project root', async () => {
+      jest
+        .spyOn(jsUtils, 'getRootTsConfigFileName')
+        .mockReturnValue('tsconfig.base.json');
+      await tempFs.createFiles({
+        'tsconfig.base.json': JSON.stringify({}),
+        'apps/my-app/package.json': '{}',
+        'apps/my-app/tsconfig.e2e.json': JSON.stringify({
+          extends: './tsconfig.json',
+        }),
+        'apps/my-app/tsconfig.json': JSON.stringify({
+          extends: '../../tsconfig.base.json',
+        }),
+        'apps/my-app/playwright.config.js': 'module.exports = {}',
+      });
+
+      const results = await createNodesFunction(
+        ['apps/my-app/playwright.config.js'],
+        { targetName: 'e2e' },
+        context
+      );
+
+      const inputs = results[0][1].projects['apps/my-app'].targets.e2e.inputs;
+      expect(inputs).not.toContainEqual(
+        expect.objectContaining({
+          json: expect.stringMatching(/apps\/my-app\//),
+        })
+      );
+    });
+
+    it('should add the same tsconfig inputs to the ciTargetName target', async () => {
+      jest
+        .spyOn(jsUtils, 'getRootTsConfigFileName')
+        .mockReturnValue('tsconfig.base.json');
+      await tempFs.createFiles({
+        'tsconfig.base.json': JSON.stringify({}),
+        'tsconfig.json': JSON.stringify({
+          extends: './tsconfig.base.json',
+          files: [],
+          include: [],
+        }),
+        'apps/my-app/package.json': '{}',
+        'apps/my-app/tsconfig.json': JSON.stringify({
+          extends: '../../tsconfig.base.json',
+        }),
+        'apps/my-app/playwright.config.js': `module.exports = { testDir: 'e2e' }`,
+        'apps/my-app/e2e/a.spec.ts': '',
+      });
+
+      const results = await createNodesFunction(
+        ['apps/my-app/playwright.config.js'],
+        { targetName: 'e2e', ciTargetName: 'e2e-ci' },
+        context
+      );
+
+      const targets = results[0][1].projects['apps/my-app'].targets;
+      const rootTsconfigInput = {
+        ...tsconfigFieldsInput,
+        json: '{workspaceRoot}/tsconfig.json',
+      };
+      expect(targets['e2e'].inputs).toContainEqual(rootTsconfigInput);
+      expect(targets['e2e-ci'].inputs).toContainEqual(rootTsconfigInput);
+    });
+  });
+});
+
+async function mockPlaywrightConfig(
+  tempFs: TempFs,
+  config: PlaywrightTestConfig | string
+) {
+  await tempFs.writeFile(
+    'playwright.config.js',
+    typeof config === 'string'
+      ? config
+      : `module.exports = ${JSON.stringify(config)}`
+  );
+}

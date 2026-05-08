@@ -1,0 +1,14 @@
+{
+  "name": "react-native",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/react-native/src",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "outputs": ["{workspaceRoot}/dist/packages/react-native/README.md"],
+      "command": "node ./scripts/copy-readme.js react-native",
+      "inputs": ["copyReadme"]
+    }
+  },
+  "implicitDependencies": ["jest", "vite", "webpack"]
+}

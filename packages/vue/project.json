@@ -1,0 +1,13 @@
+{
+  "name": "vue",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/vue",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "outputs": ["{workspaceRoot}/dist/packages/vue/README.md"],
+      "command": "node ./scripts/copy-readme.js vue",
+      "inputs": ["copyReadme"]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "rollup",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/rollup",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "outputs": ["{workspaceRoot}/dist/packages/rollup/README.md"],
+      "command": "node ./scripts/copy-readme.js rollup",
+      "inputs": ["copyReadme"]
+    }
+  }
+}
